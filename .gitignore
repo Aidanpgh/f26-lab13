@@ -1,0 +1,21 @@
+target/
+*.class
+
+# Receipts the service writes while it runs (the project root's folder only,
+# not the receipts package under src/)
+/receipts/
+
+# macOS
+.DS_Store
+
+# IDEs
+.idea/
+*.iml
+.vscode/
+.settings/
+.classpath
+.project
+
+# Lab forks are public; agent transcripts never belong in a lab repo.
+# Assignment repos are private and DO commit transcripts/.
+transcripts/
