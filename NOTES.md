@@ -11,4 +11,48 @@
 
 ## Milestone 2: exploit, fix, and verify
 
+Only finding 1 (reading receipts) was real, so that's the one I exploited and fixed.
+
+**Request** (service started with `java -jar target/campusreserve-walkup.jar`, receipts in `receipts/`):
+
+```
+curl -si 'localhost:8080/api/receipts/..%2F..%2F..%2F..%2F..%2F..%2F..%2Fetc%2Fpasswd'
+```
+
+**Before the fix** it returns the machine's `/etc/passwd` (output cut after 9 lines of the file; `..%2Fpom.xml` also returned the project's `pom.xml`):
+
+```
+HTTP/1.1 200 OK
+Date: Fri, 04 Dec 2026 19:16:00 GMT
+Content-type: text/plain; charset=utf-8
+Content-length: 9196
+
+##
+# User Database
+# 
+# Note that this file is consulted directly only when the system is running
+# in single-user mode.  At other times this information is provided by
+# Open Directory.
+#
+# See the opendirectoryd(8) man page for additional information about
+# Open Directory.
+```
+
+**The fix** (`Receipts.read`): turn the receipt folder into a full, cleaned-up path, resolve the requested name against it, and clean that up too (`normalize()` collapses the `..` parts). If the result isn't directly inside the receipt folder, throw `NoSuchFileException`, which the handler already turns into a 404. I added a test (`ReceiptsTest.refusesFilesOutsideItsDirectory`) that tries both `../secret.txt` and an absolute path. All 27 tests pass.
+
+**After the fix** (rebuilt with `mvn package`, restarted, same request):
+
+```
+HTTP/1.1 404 Not Found
+Date: Fri, 04 Dec 2026 19:16:24 GMT
+Content-type: application/json
+Content-length: 27
+
+{"error":"no such receipt"}
+```
+
+A normal receipt (`/api/receipts/wr-....txt` from a fresh booking) still comes back `200 OK` with the receipt text.
+
+Side note: the scan still lists finding 1 after the fix. SpotBugs flags any file path built from input and doesn't recognise the check, so the attack is the real test, not the scan.
+
 ## Milestone 3: check the agent's record
